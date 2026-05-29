@@ -46,8 +46,12 @@ export function verifyPlayerPosition(
         durationMs: flightResult.durationMs,
       };
     } else {
-      const spawn = getSpawnParams();
-      result.correctionPos = { x: spawn.x, y: spawn.y, z: spawn.z };
+      // Rubberband back to last valid coordinate instead of aggressive teleport to spawn
+      result.correctionPos = { 
+        x: acState.lastValidX !== 0 ? acState.lastValidX : getSpawnParams().x, 
+        y: acState.lastValidY !== 0 ? acState.lastValidY : getSpawnParams().y, 
+        z: acState.lastValidZ !== 0 ? acState.lastValidZ : getSpawnParams().z 
+      };
     }
     return result;
   }

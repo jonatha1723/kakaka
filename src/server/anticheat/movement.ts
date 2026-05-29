@@ -27,8 +27,19 @@ export function validateMovement(
 ): MovementResult {
   const acState = getAcState(username);
   const now = Date.now();
-  const dt = Math.max(0.016, Math.min((now - acState.lastPosTime) / 1000, 1.0)); // 2026 Precise delta-time clamping
+  const rawDt = (now - acState.lastPosTime) / 1000;
   acState.lastPosTime = now;
+
+  // Tolerância a lag/latência: se ficar mais de 1.5s sem atualizar,
+  // aceitamos a nova posição para evitar falso sppedhack na recuperação de lag.
+  if (rawDt > 1.5) {
+    acState.lastValidX = newPos.x;
+    acState.lastValidY = newPos.y;
+    acState.lastValidZ = newPos.z;
+    return { valid: true };
+  }
+
+  const dt = Math.max(0.016, Math.min(rawDt, 1.5));
 
   if (acState.lastValidX === 0 && acState.lastValidY === 0) {
     acState.lastValidX = newPos.x;

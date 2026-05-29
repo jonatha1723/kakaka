@@ -10,6 +10,7 @@ export default function Controls({ onInput, onActiveInput }: GameControlsProps) 
   const [dragging, setDragging] = useState(false);
   const [stickPos, setStickPos] = useState({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
+  const activeTouchIdRef = useRef<number | null>(null);
 
   const JOYSTICK_RADIUS = 35; // Maximum displacement radius for the joystick nub
 
@@ -49,24 +50,37 @@ export default function Controls({ onInput, onActiveInput }: GameControlsProps) 
 
   const handleTouchStart = (e: React.TouchEvent) => {
     e.preventDefault();
+    const touch = e.changedTouches[0];
+    activeTouchIdRef.current = touch.identifier;
     setDragging(true);
-    const touch = e.touches[0];
     handleMove(touch.clientX, touch.clientY);
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
     e.preventDefault();
-    if (!dragging) return;
-    const touch = e.touches[0];
-    handleMove(touch.clientX, touch.clientY);
+    if (!dragging || activeTouchIdRef.current === null) return;
+    
+    // Encontra o toque que originou a movimentação do joystick pelo ID do toque
+    const touchesList = Array.from(e.touches) as any[];
+    const touch = touchesList.find((t) => t.identifier === activeTouchIdRef.current);
+    if (touch) {
+      handleMove(touch.clientX, touch.clientY);
+    }
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
     e.preventDefault();
-    setDragging(false);
-    setStickPos({ x: 0, y: 0 });
-    onActiveInput.current.dx = 0;
-    onActiveInput.current.dy = 0;
+    if (activeTouchIdRef.current === null) return;
+
+    const touchesList = Array.from(e.changedTouches) as any[];
+    const touch = touchesList.find((t) => t.identifier === activeTouchIdRef.current);
+    if (touch || e.touches.length === 0) {
+      setDragging(false);
+      activeTouchIdRef.current = null;
+      setStickPos({ x: 0, y: 0 });
+      onActiveInput.current.dx = 0;
+      onActiveInput.current.dy = 0;
+    }
   };
 
   // Mouse fallback for responsive desk-testing of the mobile layout
